@@ -56,8 +56,9 @@
     <footer>МЕТТА · Сервис проверки статуса заказа</footer>
   </main>
   <script>
-    // После публикации отдельного Google Apps Script вставьте сюда URL веб-приложения.
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxeKXH2bW5w3yKyuDPh2dlx-8z7A4w_eU-k8oPhF9ekRFx5z-i8OuUIsJTSPw_ZZ5W6/exec';
+    // Supabase Edge Function — браузер больше не обращается напрямую к Google Apps Script.
+    const API_URL = 'https://ogxbuqbwfbntchuvckaa.supabase.co/functions/v1/order-search';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_98s9AAB9UjqzCtsF14_sdQ_XuEHY9Yx';
     const form = document.getElementById('searchForm');
     const phoneInput = document.getElementById('phone');
     const button = document.getElementById('submit');
@@ -69,20 +70,17 @@
       const digits = value.replace(/\D/g, '');
       return digits.length >= 10 ? digits.slice(-10) : '';
     }
-    function search(phone) {
-      return new Promise((resolve, reject) => {
-        const callbackName = 'mettaSearchCallback';
-        const old = document.getElementById('metta-api-script');
-        if (old) old.remove();
-        const timeout = setTimeout(() => { cleanup(); reject(new Error('Сервер не ответил. Попробуйте позже.')); }, 15000);
-        function cleanup(){ clearTimeout(timeout); delete window[callbackName]; const s=document.getElementById('metta-api-script'); if(s)s.remove(); }
-        window[callbackName] = data => { cleanup(); resolve(data); };
-        const script = document.createElement('script');
-        script.id = 'metta-api-script';
-        script.onerror = () => { cleanup(); reject(new Error('Не удалось связаться с сервером. Попробуйте позже.')); };
-        script.src = API_URL + '?phone=' + encodeURIComponent(phone) + '&callback=' + callbackName + '&_=' + Date.now();
-        document.body.appendChild(script);
+    async function search(phone) {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_PUBLISHABLE_KEY
+        },
+        body: JSON.stringify({ phone })
       });
+      if (!response.ok) throw new Error('Не удалось связаться с сервером. Попробуйте позже.');
+      return await response.json();
     }
     form.addEventListener('submit', async event => {
       event.preventDefault();
