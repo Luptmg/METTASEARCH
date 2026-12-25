@@ -66,10 +66,10 @@
     function showMessage(text) { message.textContent = text; message.style.display = 'block'; }
     function getCustomerStatus(rawStatus) {
       const value = String(rawStatus || '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
-      if (!value) return { title: 'Заказ принят', detail: 'Мы получили ваш заказ.', mark: '✓' };
-      if (value.includes('запущен') || value.includes('запущено')) return { title: 'Заказ запущен в производство г. Уфа', detail: 'Ваш заказ изготавливается.', mark: '↗' };
-      if (value.includes('готов')) return { title: 'Заказ на складе г. Екатеринбург', detail: 'Заказ готов и ожидает дальнейшей отправки.', mark: '✓' };
-      if (value.includes('отгруж')) return { title: 'Заказ доставлен', detail: 'Заказ отгружен.', mark: '✓' };
+      if (!value) return { title: 'Заказ принят', detail: '', mark: '✓' };
+      if (value.includes('запущен') || value.includes('запущено')) return { title: 'Заказ запущен в производство', detail: 'г. Уфа', mark: '↗' };
+      if (value.includes('готов')) return { title: 'Заказ на складе', detail: 'г. Екатеринбург', mark: '✓' };
+      if (value.includes('отгруж')) return { title: 'Заказ доставлен', detail: '', mark: '✓' };
       return { title: String(rawStatus).trim(), detail: '', mark: '•' };
     }
     function normalizePhone(value) {
