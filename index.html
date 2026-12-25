@@ -25,11 +25,15 @@
     button:active{transform:translateY(1px)}
     button:disabled{opacity:.55;cursor:wait}
     .message{display:none;margin-top:20px;padding:13px 15px;border-radius:8px;background:#f5f5f2;color:#555650;font-size:13px;line-height:1.5}
-    .results{display:grid;gap:9px;margin-top:12px}
-    .order{border:1px solid var(--line);border-radius:8px;padding:16px;background:#fff}
-    .order-top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px}
-    .order-id{font-size:12px;color:#85857f}
-    .status{font-size:15px;font-weight:650;line-height:1.45;color:#242421}
+    .results{display:grid;gap:12px;margin-top:18px}
+    .order{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:10px;padding:19px 18px 18px;background:#fff}
+    .order:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:#b96b49}
+    .order-top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:15px}
+    .order-id{font-size:12px;font-weight:600;color:#777770}
+    .order-mark{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#f4eee9;color:#a95d3d;font-size:13px;font-weight:700}
+    .status-caption{font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#92928b;margin-bottom:6px}
+    .status{font-size:17px;font-weight:700;line-height:1.35;letter-spacing:-.02em;color:#242421}
+    .order-sub{font-size:12px;color:#888881;line-height:1.5;margin-top:7px}
     .footnote{text-align:center;color:#999992;font-size:11px;line-height:1.5;margin:18px 8px 0}
     @media(max-width:520px){body{padding:20px}.brand{margin-bottom:28px}.panel{padding:27px 22px}h1{font-size:26px;margin-bottom:24px}}
   </style>
@@ -60,6 +64,14 @@
     const results = document.getElementById('results');
 
     function showMessage(text) { message.textContent = text; message.style.display = 'block'; }
+    function getCustomerStatus(rawStatus) {
+      const value = String(rawStatus || '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
+      if (!value) return { title: 'Заказ принят', detail: 'Мы получили ваш заказ.', mark: '✓' };
+      if (value.includes('запущен') || value.includes('запущено')) return { title: 'Заказ запущен в производство г. Уфа', detail: 'Ваш заказ изготавливается.', mark: '↗' };
+      if (value.includes('готов')) return { title: 'Заказ на складе г. Екатеринбург', detail: 'Заказ готов и ожидает дальнейшей отправки.', mark: '✓' };
+      if (value.includes('отгруж')) return { title: 'Заказ доставлен', detail: 'Заказ отгружен.', mark: '✓' };
+      return { title: String(rawStatus).trim(), detail: '', mark: '•' };
+    }
     function normalizePhone(value) {
       const digits = value.replace(/\D/g, '');
       return digits.length >= 10 ? digits.slice(-10) : '';
@@ -89,14 +101,18 @@
         if (!data.ok) { showMessage(data.error || 'Не удалось выполнить поиск.'); }
         else if (!data.orders || !data.orders.length) { showMessage('Заказы с таким номером не найдены. Проверьте номер и попробуйте ещё раз.'); }
         else {
-          showMessage(data.orders.length === 1 ? 'Найден ваш заказ:' : 'Найдено заказов: ' + data.orders.length);
           data.orders.forEach(order => {
+            const customerStatus = getCustomerStatus(order.status);
             const card = document.createElement('article'); card.className = 'order';
             const top = document.createElement('div'); top.className = 'order-top';
-            const id = document.createElement('span'); id.className = 'order-id'; id.textContent = 'Заказ № ' + order.orderNumber;
-            top.appendChild(id);
-            const status = document.createElement('div'); status.className = 'status'; status.textContent = order.status;
-            card.append(top,status); results.appendChild(card);
+            const id = document.createElement('span'); id.className = 'order-id'; id.textContent = 'ЗАКАЗ № ' + order.orderNumber;
+            const mark = document.createElement('span'); mark.className = 'order-mark'; mark.textContent = customerStatus.mark;
+            top.append(id,mark);
+            const caption = document.createElement('div'); caption.className = 'status-caption'; caption.textContent = 'Статус заказа';
+            const status = document.createElement('div'); status.className = 'status'; status.textContent = customerStatus.title;
+            card.append(top,caption,status);
+            if (customerStatus.detail) { const detail = document.createElement('div'); detail.className = 'order-sub'; detail.textContent = customerStatus.detail; card.appendChild(detail); }
+            results.appendChild(card);
           });
         }
       } catch (error) { showMessage(error.message); }
