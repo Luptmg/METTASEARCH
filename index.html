@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c3b">
+  <title>МЕТТА — статус заказа</title>
+  <style>
+    :root{color-scheme:light;--ink:#172b2a;--muted:#71817f;--accent:#16a69a;--line:#e4ecea;--bg:#f4f8f7}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:linear-gradient(145deg,#edf6f4 0%,#f8faf9 55%,#e9f2f0 100%);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:24px}
+    .wrap{width:min(100%,480px)}
+    .brand{display:flex;align-items:center;gap:12px;margin:0 0 34px 4px}
+    .mark{width:42px;height:42px;border-radius:14px;background:#123c3b;color:white;display:grid;place-items:center;font-size:21px;font-weight:800;letter-spacing:-2px;box-shadow:0 8px 22px #123c3b25}
+    .brand-name{font-size:19px;font-weight:800;letter-spacing:.11em}
+    .brand-sub{font-size:10px;letter-spacing:.18em;color:var(--muted);margin-top:3px}
+    .panel{background:#fff;border:1px solid #e8efed;border-radius:26px;padding:30px;box-shadow:0 22px 65px #193b3610}
+    .eyebrow{font-size:11px;letter-spacing:.16em;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:12px}
+    h1{font-size:29px;line-height:1.15;letter-spacing:-.04em;margin:0 0 12px}
+    .intro{font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 26px}
+    label{display:block;font-size:12px;font-weight:700;margin-bottom:9px}
+    .phone{width:100%;height:56px;border:1px solid var(--line);border-radius:14px;padding:0 16px;font-size:18px;letter-spacing:.04em;outline:none;transition:.2s}
+    .phone:focus{border-color:var(--accent);box-shadow:0 0 0 4px #16a69a18}
+    .hint{font-size:11px;color:var(--muted);margin:8px 0 20px}
+    button{width:100%;height:54px;border:0;border-radius:14px;background:#123c3b;color:white;font-size:14px;font-weight:700;cursor:pointer;transition:.2s}
+    button:hover{background:#18514e}button:disabled{opacity:.6;cursor:wait}
+    .message{display:none;margin-top:18px;padding:13px 15px;border-radius:12px;background:#f3f7f6;color:#536663;font-size:13px;line-height:1.5}
+    .results{display:grid;gap:10px;margin-top:18px}
+    .order{border:1px solid var(--line);border-radius:15px;padding:16px}
+    .order-top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}
+    .order-id{font-size:12px;color:var(--muted)}
+    .status{font-size:14px;font-weight:700;line-height:1.45}
+    .privacy{display:flex;gap:9px;align-items:flex-start;color:#82908e;font-size:11px;line-height:1.5;margin:20px 2px 0}
+    .lock{font-size:14px}
+    footer{text-align:center;color:#8b9997;font-size:11px;margin-top:22px}
+    @media(max-width:420px){body{padding:18px}.panel{padding:24px 20px}h1{font-size:26px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand"><div class="mark">М</div><div><div class="brand-name">МЕТТА</div><div class="brand-sub">ЗАБОТА О ВАШЕМ КОМФОРТЕ</div></div></div>
+    <section class="panel">
+      <div class="eyebrow">Информация о заказе</div>
+      <h1>Где мой заказ?</h1>
+      <p class="intro">Введите номер телефона, который вы указали при оформлении. Мы покажем актуальный статус ваших заказов.</p>
+      <form id="searchForm">
+        <label for="phone">Номер телефона</label>
+        <input class="phone" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX-XX-XX" maxlength="24" required>
+        <div class="hint">Можно вводить номер начиная с 9, 7, 8 или +7.</div>
+        <button id="submit" type="submit">Найти мой заказ</button>
+      </form>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+      <div id="results" class="results"></div>
+      <div class="privacy"><span class="lock">♢</span><span>Для защиты ваших данных здесь отображаются только номер заказа и его статус.</span></div>
+    </section>
+    <footer>МЕТТА · Сервис проверки статуса заказа</footer>
+  </main>
+  <script>
+    // После публикации отдельного Google Apps Script вставьте сюда URL веб-приложения.
+    const API_URL = 'PASTE_APPS_SCRIPT_WEB_APP_URL_HERE';
+    const form = document.getElementById('searchForm');
+    const phoneInput = document.getElementById('phone');
+    const button = document.getElementById('submit');
+    const message = document.getElementById('message');
+    const results = document.getElementById('results');
+
+    function showMessage(text) { message.textContent = text; message.style.display = 'block'; }
+    function normalizePhone(value) {
+      const digits = value.replace(/\\D/g, '');
+      return digits.length >= 10 ? digits.slice(-10) : '';
+    }
+    function search(phone) {
+      return new Promise((resolve, reject) => {
+        const callbackName = 'mettaSearchCallback';
+        const old = document.getElementById('metta-api-script');
+        if (old) old.remove();
+        const timeout = setTimeout(() => { cleanup(); reject(new Error('Сервер не ответил. Попробуйте позже.')); }, 15000);
+        function cleanup(){ clearTimeout(timeout); delete window[callbackName]; const s=document.getElementById('metta-api-script'); if(s)s.remove(); }
+        window[callbackName] = data => { cleanup(); resolve(data); };
+        const script = document.createElement('script');
+        script.id = 'metta-api-script';
+        script.onerror = () => { cleanup(); reject(new Error('Не удалось связаться с сервером. Попробуйте позже.')); };
+        script.src = API_URL + '?phone=' + encodeURIComponent(phone) + '&callback=' + callbackName + '&_=' + Date.now();
+        document.body.appendChild(script);
+      });
+    }
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      results.replaceChildren();
+      message.style.display = 'none';
+      const phone = normalizePhone(phoneInput.value);
+      if (!/^9\\d{9}$/.test(phone)) { showMessage('Проверьте номер: введите 10 цифр, начиная с 9.'); return; }
+      if (API_URL.includes('PASTE_APPS_SCRIPT')) { showMessage('Сервер ещё подключается. Скоро поиск станет доступен.'); return; }
+      button.disabled = true; button.textContent = 'Ищем заказ…';
+      try {
+        const data = await search(phone);
+        if (!data.ok) { showMessage(data.error || 'Не удалось выполнить поиск.'); }
+        else if (!data.orders || !data.orders.length) { showMessage('Заказы с таким номером не найдены. Проверьте номер и попробуйте ещё раз.'); }
+        else {
+          showMessage(data.orders.length === 1 ? 'Найден ваш заказ:' : 'Найдено заказов: ' + data.orders.length);
+          data.orders.forEach(order => {
+            const card = document.createElement('article'); card.className = 'order';
+            const top = document.createElement('div'); top.className = 'order-top';
+            const id = document.createElement('span'); id.className = 'order-id'; id.textContent = 'Заказ № ' + order.orderNumber;
+            top.appendChild(id);
+            const status = document.createElement('div'); status.className = 'status'; status.textContent = order.status;
+            card.append(top,status); results.appendChild(card);
+          });
+        }
+      } catch (error) { showMessage(error.message); }
+      finally { button.disabled = false; button.textContent = 'Найти мой заказ'; }
+    });
+  </script>
+</body>
+</html>
