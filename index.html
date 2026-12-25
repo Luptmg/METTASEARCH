@@ -66,7 +66,7 @@
 
     function showMessage(text) { message.textContent = text; message.style.display = 'block'; }
     function normalizePhone(value) {
-      const digits = value.replace(/\\D/g, '');
+      const digits = value.replace(/\D/g, '');
       return digits.length >= 10 ? digits.slice(-10) : '';
     }
     function search(phone) {
@@ -89,7 +89,7 @@
       results.replaceChildren();
       message.style.display = 'none';
       const phone = normalizePhone(phoneInput.value);
-      if (!/^9\\d{9}$/.test(phone)) { showMessage('Проверьте номер: введите 10 цифр, начиная с 9.'); return; }
+      if (!/^9\d{9}$/.test(phone)) { showMessage('Проверьте номер: введите 10 цифр, начиная с 9.'); return; }
       if (API_URL.includes('PASTE_APPS_SCRIPT')) { showMessage('Сервер ещё подключается. Скоро поиск станет доступен.'); return; }
       button.disabled = true; button.textContent = 'Ищем заказ…';
       try {
