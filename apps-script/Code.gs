@@ -35,10 +35,10 @@ function doGet(e) {
 }
 
 function normalizePhone_(value) {
-  const digits = String(value).replace(/\\D/g, '');
+  const digits = String(value).replace(/\D/g, '');
   if (digits.length < 10) return '';
   const lastTen = digits.slice(-10);
-  return /^9\\d{9}$/.test(lastTen) ? lastTen : '';
+  return /^9\d{9}$/.test(lastTen) ? lastTen : '';
 }
 
 function findOrders_(phone) {
@@ -51,7 +51,7 @@ function findOrders_(phone) {
     if (values.length < 2) return;
 
     const headers = values[0].map(normalizeHeader_);
-    const orderCol = findHeader_(headers, ['номер заказа', 'номер заказа']);
+    const orderCol = findHeader_(headers, ['номер заказа']);
     const phoneCol = headers.findIndex(h => h.includes('телефон'));
     const statusCol = headers.findIndex(h => h.includes('статус'));
 
@@ -86,9 +86,9 @@ function findHeader_(headers, aliases) {
 }
 
 function cellContainsPhone_(value, target) {
-  const groups = String(value || '').match(/[+\\d()\\s-]{10,}/g) || [];
+  const groups = String(value || '').match(/[+\d()\s-]{10,}/g) || [];
   return groups.some(group => {
-    const digits = group.replace(/\\D/g, '');
+    const digits = group.replace(/\D/g, '');
     return digits.length >= 10 && digits.slice(-10) === target;
   });
 }
