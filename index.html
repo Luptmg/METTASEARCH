@@ -12,10 +12,8 @@
     body{min-height:100vh;background:#f7f7f5;color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
     .wrap{width:min(100%,420px)}
     .brand{display:flex;align-items:center;justify-content:center;margin:0 0 34px}
-    .brand-link{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none}
-    .brand-link img{width:38px;height:38px;object-fit:contain}
-    .brand-word{font-size:27px;font-weight:800;letter-spacing:.13em;line-height:1}
-    .brand-caption{font-size:8px;letter-spacing:.2em;color:#777;margin-top:5px}
+    .brand-link{display:block;width:52px;height:52px;text-decoration:none;outline-offset:5px}
+    .brand-link img{display:block;width:100%;height:100%;object-fit:contain}
     .panel{background:#fff;border:1px solid #ecece8;border-radius:12px;padding:34px;box-shadow:0 12px 40px rgba(0,0,0,.045)}
     h1{font-size:28px;line-height:1.15;letter-spacing:-.045em;font-weight:700;margin:0 0 27px;text-align:center}
     label{display:block;font-size:13px;font-weight:600;margin-bottom:9px}
@@ -38,7 +36,7 @@
 </head>
 <body>
   <main class="wrap">
-    <div class="brand"><a class="brand-link" href="https://www.metta.ru/" target="_blank" rel="noopener noreferrer" aria-label="Перейти на официальный сайт МЕТТА"><img src="https://www.metta.ru/local/templates/v2/images/favicon/apple-touch-icon.png?2" alt=""><span><span class="brand-word">METTA</span><span class="brand-caption">INNOVATIVE ERGONOMICS</span></span></a></div>
+    <div class="brand"><a class="brand-link" href="https://www.metta.ru/" target="_blank" rel="noopener noreferrer" aria-label="Перейти на официальный сайт МЕТТА"><img src="https://www.metta.ru/local/templates/v2/images/favicon/apple-touch-icon.png?2" alt="МЕТТА"></a></div>
     <section class="panel">
       <h1>Где мой заказ?</h1>
       <form id="searchForm">
