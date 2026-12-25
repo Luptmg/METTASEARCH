@@ -27,14 +27,26 @@
     .message{display:none;margin-top:20px;padding:13px 15px;border-radius:8px;background:#f5f5f2;color:#555650;font-size:13px;line-height:1.5}
     .results{display:grid;gap:12px;margin-top:18px}
     .order{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:10px;padding:19px 18px 18px;background:#fff}
-    .order:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:#b96b49}
+    .order:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--status-color,#b8b8b2)}
+    .order.status-accepted{--status-color:#55a9d6;--status-soft:#eaf5fb;--status-text:#287ca8}
+    .order.status-production{--status-color:#477bd1;--status-soft:#edf2fc;--status-text:#315fae}
+    .order.status-ready{--status-color:#d6ad36;--status-soft:#fbf6e5;--status-text:#987719}
+    .order.status-shipped{--status-color:#4b9b70;--status-soft:#edf6f0;--status-text:#347a53}
+    .order .order-mark{background:var(--status-soft,#f1f1ed);color:var(--status-text,#777)}
+    .order .status{color:var(--status-text,#242421)}
     .order-top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:15px}
     .order-id{font-size:12px;font-weight:600;color:#777770}
     .order-mark{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#f4eee9;color:#a95d3d;font-size:13px;font-weight:700}
     .status-caption{font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#92928b;margin-bottom:6px}
     .status{font-size:17px;font-weight:700;line-height:1.35;letter-spacing:-.02em;color:#242421}
     .order-sub{font-size:12px;color:#888881;line-height:1.5;margin-top:7px}
+    .contact{margin-top:22px;text-align:center}
+    .contact-title{font-size:13px;font-weight:600;color:#777770;margin-bottom:11px}
+    .contact-links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .contact-link{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 12px;border:1px solid #e3e3de;border-radius:8px;background:#fff;color:#343430;text-decoration:none;font-size:13px;font-weight:650;transition:background .2s,border-color .2s}
+    .contact-link:hover{background:#f5f5f2;border-color:#cecec7}
     .footnote{text-align:center;color:#999992;font-size:11px;line-height:1.5;margin:18px 8px 0}
+    @media(max-width:360px){.contact-links{grid-template-columns:1fr}}
     @media(max-width:520px){body{padding:20px}.brand{margin-bottom:28px}.panel{padding:27px 22px}h1{font-size:26px;margin-bottom:24px}}
   </style>
 </head>
@@ -51,6 +63,13 @@
       <div id="message" class="message" role="status" aria-live="polite"></div>
       <div id="results" class="results"></div>
     </section>
+    <div class="contact">
+      <div class="contact-title">Остались вопросы? Напишите нам</div>
+      <div class="contact-links">
+        <a class="contact-link" href="https://max.ru/u/f9LHodD0cOKyKBqjfUuShPZS3xTZVrzstWv-skYFHT9P7x0GW3wlMN8anDs" target="_blank" rel="noopener noreferrer">Написать нам в МАКС</a>
+        <a class="contact-link" href="https://t.me/mettaekbgrinvich" target="_blank" rel="noopener noreferrer">Написать нам в Telegram</a>
+      </div>
+    </div>
     <div class="footnote">Введите телефон, указанный при оформлении заказа.</div>
   </main>
   <script>
@@ -66,11 +85,11 @@
     function showMessage(text) { message.textContent = text; message.style.display = 'block'; }
     function getCustomerStatus(rawStatus) {
       const value = String(rawStatus || '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
-      if (!value) return { title: 'Заказ принят', detail: '', mark: '✓' };
-      if (value.includes('запущен') || value.includes('запущено')) return { title: 'Заказ запущен в производство', detail: 'г. Уфа', mark: '↗' };
-      if (value.includes('готов')) return { title: 'Заказ на складе', detail: 'г. Екатеринбург', mark: '✓' };
-      if (value.includes('отгруж')) return { title: 'Заказ доставлен', detail: '', mark: '✓' };
-      return { title: String(rawStatus).trim(), detail: '', mark: '•' };
+      if (!value) return { title: 'Заказ принят', detail: '', mark: '✓', colorClass: 'status-accepted' };
+      if (value.includes('запущен') || value.includes('запущено')) return { title: 'Заказ запущен в производство', detail: 'г. Уфа', mark: '↗', colorClass: 'status-production' };
+      if (value.includes('готов')) return { title: 'Заказ на складе', detail: 'г. Екатеринбург', mark: '✓', colorClass: 'status-ready' };
+      if (value.includes('отгруж')) return { title: 'Заказ доставлен', detail: '', mark: '✓', colorClass: 'status-shipped' };
+      return { title: String(rawStatus).trim(), detail: '', mark: '•', colorClass: '' };
     }
     function normalizePhone(value) {
       const digits = value.replace(/\D/g, '');
@@ -103,7 +122,7 @@
         else {
           data.orders.forEach(order => {
             const customerStatus = getCustomerStatus(order.status);
-            const card = document.createElement('article'); card.className = 'order';
+            const card = document.createElement('article'); card.className = 'order' + (customerStatus.colorClass ? ' ' + customerStatus.colorClass : '');
             const top = document.createElement('div'); top.className = 'order-top';
             const id = document.createElement('span'); id.className = 'order-id'; id.textContent = 'ЗАКАЗ № ' + order.orderNumber;
             const mark = document.createElement('span'); mark.className = 'order-mark'; mark.textContent = customerStatus.mark;
