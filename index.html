@@ -88,7 +88,7 @@
       const value = String(rawStatus || '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
       if (!value) return { title: 'Заказ принят', detail: '', mark: '✓', colorClass: 'status-accepted' };
       if (value.includes('запущен') || value.includes('запущено')) return { title: 'Заказ запущен в производство', detail: 'г. Уфа', mark: '↗', colorClass: 'status-production' };
-      if (value.includes('готов')) return { title: 'Заказ на складе', detail: 'г. Екатеринбург', mark: '✓', colorClass: 'status-ready' };
+      if (value.includes('готов')) return { title: 'Заказ на складе', detail: 'г. Екатеринбург', extraDetail: 'В ближайшее время с вами свяжутся для согласования доставки.', mark: '✓', colorClass: 'status-ready' };
       if (value.includes('отгруж')) return { title: 'Заказ доставлен', detail: '', mark: '✓', colorClass: 'status-shipped' };
       return { title: String(rawStatus).trim(), detail: '', mark: '•', colorClass: '' };
     }
@@ -132,6 +132,7 @@
             const status = document.createElement('div'); status.className = 'status'; status.textContent = customerStatus.title;
             card.append(top,caption,status);
             if (customerStatus.detail) { const detail = document.createElement('div'); detail.className = 'order-sub'; detail.textContent = customerStatus.detail; card.appendChild(detail); }
+            if (customerStatus.extraDetail) { const extraDetail = document.createElement('div'); extraDetail.className = 'order-sub'; extraDetail.textContent = customerStatus.extraDetail; card.appendChild(extraDetail); }
             results.appendChild(card);
           });
         }
