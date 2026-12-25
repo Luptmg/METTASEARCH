@@ -3,45 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123c3b">
+  <meta name="theme-color" content="#f5f5f2">
   <title>МЕТТА — статус заказа</title>
   <style>
-    :root{color-scheme:light;--ink:#172b2a;--muted:#71817f;--accent:#16a69a;--line:#e4ecea;--bg:#f4f8f7}
+    :root{color-scheme:light;--ink:#171717;--muted:#777875;--soft:#f5f5f2;--line:#e8e8e3;--accent:#c66a42;--accent-dark:#a94f2d}
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;background:linear-gradient(145deg,#edf6f4 0%,#f8faf9 55%,#e9f2f0 100%);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:24px}
-    .wrap{width:min(100%,480px)}
-    .brand{display:flex;align-items:center;gap:12px;margin:0 0 34px 4px}
-    .mark{width:42px;height:42px;border-radius:14px;background:#123c3b;color:white;display:grid;place-items:center;font-size:21px;font-weight:800;letter-spacing:-2px;box-shadow:0 8px 22px #123c3b25}
-    .brand-name{font-size:19px;font-weight:800;letter-spacing:.11em}
-    .brand-sub{font-size:10px;letter-spacing:.18em;color:var(--muted);margin-top:3px}
-    .panel{background:#fff;border:1px solid #e8efed;border-radius:26px;padding:30px;box-shadow:0 22px 65px #193b3610}
-    .eyebrow{font-size:11px;letter-spacing:.16em;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:12px}
-    h1{font-size:29px;line-height:1.15;letter-spacing:-.04em;margin:0 0 12px}
-    .intro{font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 26px}
-    label{display:block;font-size:12px;font-weight:700;margin-bottom:9px}
-    .phone{width:100%;height:56px;border:1px solid var(--line);border-radius:14px;padding:0 16px;font-size:18px;letter-spacing:.04em;outline:none;transition:.2s}
-    .phone:focus{border-color:var(--accent);box-shadow:0 0 0 4px #16a69a18}
-    .hint{font-size:11px;color:var(--muted);margin:8px 0 20px}
-    button{width:100%;height:54px;border:0;border-radius:14px;background:#123c3b;color:white;font-size:14px;font-weight:700;cursor:pointer;transition:.2s}
-    button:hover{background:#18514e}button:disabled{opacity:.6;cursor:wait}
-    .message{display:none;margin-top:18px;padding:13px 15px;border-radius:12px;background:#f3f7f6;color:#536663;font-size:13px;line-height:1.5}
-    .results{display:grid;gap:10px;margin-top:18px}
-    .order{border:1px solid var(--line);border-radius:15px;padding:16px}
-    .order-top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}
-    .order-id{font-size:12px;color:var(--muted)}
-    .status{font-size:14px;font-weight:700;line-height:1.45}
-    .privacy{display:flex;gap:9px;align-items:flex-start;color:#82908e;font-size:11px;line-height:1.5;margin:20px 2px 0}
-    .lock{font-size:14px}
-    footer{text-align:center;color:#8b9997;font-size:11px;margin-top:22px}
-    @media(max-width:420px){body{padding:18px}.panel{padding:24px 20px}h1{font-size:26px}}
+    html{min-height:100%;background:#f5f5f2}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#fff 0%,#f7f7f4 52%,#efefeb 100%);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:36px 22px}
+    .wrap{width:min(100%,500px)}
+    .brand{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;margin:0 0 30px;text-align:center}
+    .brand-name{font-size:30px;font-weight:850;letter-spacing:.17em;line-height:1;color:#171717}
+    .brand-sub{font-size:9px;letter-spacing:.34em;font-weight:600;color:#777875;margin-left:.34em}
+    .brand-rule{width:34px;height:2px;background:var(--accent);margin-top:8px}
+    .panel{background:#fff;border:1px solid #e9e9e5;border-radius:4px;padding:38px 38px 30px;box-shadow:0 22px 70px rgba(20,20,18,.065)}
+    .eyebrow{display:flex;align-items:center;gap:9px;font-size:10px;letter-spacing:.19em;font-weight:750;color:var(--accent-dark);text-transform:uppercase;margin-bottom:17px}
+    .eyebrow:before{content:"";width:20px;height:1px;background:var(--accent)}
+    h1{font-size:34px;line-height:1.08;letter-spacing:-.055em;font-weight:750;margin:0 0 14px}
+    .intro{font-size:14px;line-height:1.7;color:#747571;margin:0 0 30px;max-width:370px}
+    label{display:block;font-size:11px;font-weight:750;letter-spacing:.04em;margin-bottom:10px}
+    .phone{display:block;width:100%;height:58px;border:1px solid #deded9;border-radius:2px;background:#fff;padding:0 17px;font-size:18px;letter-spacing:.055em;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s}
+    .phone::placeholder{color:#b4b4ae}
+    .phone:focus{border-color:#292927;box-shadow:0 0 0 3px rgba(23,23,23,.07)}
+    .hint{font-size:11px;color:#969690;margin:9px 0 22px}
+    button{width:100%;height:56px;border:0;border-radius:2px;background:#171717;color:white;font-size:12px;font-weight:750;letter-spacing:.11em;text-transform:uppercase;cursor:pointer;transition:background .2s,transform .2s}
+    button:hover{background:#383835}
+    button:active{transform:translateY(1px)}
+    button:disabled{opacity:.55;cursor:wait}
+    .message{display:none;margin-top:20px;padding:14px 16px;border-left:2px solid var(--accent);background:#f7f6f3;color:#555650;font-size:13px;line-height:1.55}
+    .results{display:grid;gap:10px;margin-top:16px}
+    .order{border:1px solid var(--line);border-left:3px solid #222;padding:17px 18px;background:#fff}
+    .order-top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:11px}
+    .order-id{font-size:11px;letter-spacing:.06em;color:#898983}
+    .status{font-size:14px;font-weight:700;line-height:1.5;color:#20201e}
+    .privacy{display:flex;gap:10px;align-items:flex-start;color:#92928c;font-size:10px;line-height:1.6;margin:22px 1px 0}
+    .lock{display:grid;place-items:center;flex:0 0 18px;width:18px;height:18px;border:1px solid #d8d8d1;border-radius:50%;font-size:10px;color:#777}
+    footer{text-align:center;color:#969690;font-size:10px;letter-spacing:.04em;margin-top:22px}
+    @media(max-width:520px){body{padding:27px 17px}.brand{margin-bottom:25px}.brand-name{font-size:27px}.panel{padding:29px 22px 24px}h1{font-size:30px}.intro{font-size:13px;margin-bottom:25px}}
+    @media(min-width:700px){.wrap{transform:translateY(-8px)}}
   </style>
 </head>
 <body>
   <main class="wrap">
-    <div class="brand"><div class="mark">М</div><div><div class="brand-name">МЕТТА</div><div class="brand-sub">ЗАБОТА О ВАШЕМ КОМФОРТЕ</div></div></div>
+    <div class="brand"><div class="brand-name">METTA</div><div class="brand-sub">INNOVATIVE ERGONOMICS</div><div class="brand-rule"></div></div>
     <section class="panel">
-      <div class="eyebrow">Информация о заказе</div>
-      <h1>Где мой заказ?</h1>
+      <div class="eyebrow">Сервис для покупателей</div>
+      <h1>Отследить заказ</h1>
       <p class="intro">Введите номер телефона, который вы указали при оформлении. Мы покажем актуальный статус ваших заказов.</p>
       <form id="searchForm">
         <label for="phone">Номер телефона</label>
@@ -51,9 +57,9 @@
       </form>
       <div id="message" class="message" role="status" aria-live="polite"></div>
       <div id="results" class="results"></div>
-      <div class="privacy"><span class="lock">♢</span><span>Для защиты ваших данных здесь отображаются только номер заказа и его статус.</span></div>
+      <div class="privacy"><span class="lock">i</span><span>Для защиты ваших данных здесь отображаются только номер заказа и его статус.</span></div>
     </section>
-    <footer>МЕТТА · Сервис проверки статуса заказа</footer>
+    <footer>METTA · Сервис проверки статуса заказа</footer>
   </main>
   <script>
     // Supabase Edge Function — браузер больше не обращается напрямую к Google Apps Script.
