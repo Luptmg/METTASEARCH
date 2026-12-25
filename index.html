@@ -49,6 +49,13 @@
     .contact-link img{display:block;width:40px;height:40px;object-fit:contain}
     .contact-link svg{display:block;width:30px;height:30px}
     .contact-link:focus-visible{outline:3px solid rgba(36,36,33,.25);outline-offset:3px}
+    .phone-contact{position:relative}
+    .phone-popover{position:absolute;z-index:5;right:0;bottom:calc(100% + 12px);width:220px;padding:14px;border:1px solid #e7e7e2;border-radius:12px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.10);text-align:left}
+    .phone-popover[hidden]{display:none}
+    .phone-popover-number{font-size:16px;font-weight:600;color:#242421;margin-bottom:10px;white-space:nowrap}
+    .phone-copy{width:100%;border:0;border-radius:8px;padding:10px 12px;background:#242421;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+    .phone-copy:hover{background:#44443f}
+    .phone-copy-status{min-height:16px;margin-top:7px;color:#4b9b70;font-size:11px}
     .footnote{text-align:center;color:#999992;font-size:11px;line-height:1.5;margin:18px 8px 0}
     @media(max-width:520px){body{padding:20px}.brand{margin-bottom:28px}.panel{padding:27px 22px}h1{font-size:26px;margin-bottom:24px}}
   </style>
@@ -76,9 +83,16 @@
         <a class="contact-link" href="https://t.me/mettaekbgrinvich" target="_blank" rel="noopener noreferrer" aria-label="Написать нам в Telegram" title="Telegram">
           <img src="https://telegram.org/img/t_logo.png" alt="Telegram">
         </a>
-        <a class="contact-link" href="tel:+79193817725" aria-label="Позвонить нам" title="Позвонить нам">
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.08 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.57 2.8.69A2 2 0 0 1 22 16.92Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
+        <div class="phone-contact">
+          <a class="contact-link" id="phoneContactLink" href="tel:+79193817725" aria-label="Позвонить нам" title="Позвонить нам">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.08 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.57 2.8.69A2 2 0 0 1 22 16.92Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <div class="phone-popover" id="phonePopover" hidden>
+            <div class="phone-popover-number">+7 919 381-77-25</div>
+            <button class="phone-copy" id="copyPhone" type="button">Скопировать номер</button>
+            <div class="phone-copy-status" id="phoneCopyStatus" role="status" aria-live="polite"></div>
+          </div>
+        </div>
       </div>
     </div>
   </main>
@@ -90,6 +104,41 @@
     const button = document.getElementById('submit');
     const message = document.getElementById('message');
     const results = document.getElementById('results');
+    const phoneContactLink = document.getElementById('phoneContactLink');
+    const phonePopover = document.getElementById('phonePopover');
+    const copyPhoneButton = document.getElementById('copyPhone');
+    const phoneCopyStatus = document.getElementById('phoneCopyStatus');
+    const contactPhone = '+7 919 381-77-25';
+
+    phoneContactLink.addEventListener('click', event => {
+      if (window.matchMedia('(min-width: 521px)').matches) {
+        event.preventDefault();
+        phonePopover.hidden = !phonePopover.hidden;
+        phoneCopyStatus.textContent = '';
+      }
+    });
+    copyPhoneButton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(contactPhone);
+        phoneCopyStatus.textContent = 'Номер скопирован';
+      } catch {
+        const helper = document.createElement('textarea');
+        helper.value = contactPhone;
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        const copied = document.execCommand('copy');
+        helper.remove();
+        phoneCopyStatus.textContent = copied ? 'Номер скопирован' : 'Не удалось скопировать. Выделите номер вручную.';
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.phone-contact')) phonePopover.hidden = true;
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') phonePopover.hidden = true;
+    });
 
     function showMessage(text) { message.textContent = text; message.style.display = 'block'; }
     function getCustomerStatus(rawStatus) {
