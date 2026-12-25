@@ -76,7 +76,6 @@
   <script>
     // Supabase Edge Function — браузер больше не обращается напрямую к Google Apps Script.
     const API_URL = 'https://ogxbuqbwfbntchuvckaa.supabase.co/functions/v1/order-search';
-    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_98s9AAB9UjqzCtsF14_sdQ_XuEHY9Yx';
     const form = document.getElementById('searchForm');
     const phoneInput = document.getElementById('phone');
     const button = document.getElementById('submit');
@@ -97,16 +96,26 @@
       return digits.length >= 10 ? digits.slice(-10) : '';
     }
     async function search(phone) {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_PUBLISHABLE_KEY
-        },
-        body: JSON.stringify({ phone })
-      });
-      if (!response.ok) throw new Error('Не удалось связаться с сервером. Попробуйте позже.');
-      return await response.json();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          // text/plain is a CORS-safelisted content type: the browser skips OPTIONS.
+          // The Edge Function parses the JSON body regardless of this MIME label.
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: JSON.stringify({ phone }),
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error('Сервер ответил ошибкой (' + response.status + '). Попробуйте позже.');
+        return await response.json();
+      } catch (error) {
+        if (error.name === 'AbortError') throw new Error('Сервер не ответил за 20 секунд. Проверьте соединение и попробуйте ещё раз.');
+        if (error instanceof TypeError) throw new Error('Не удалось установить соединение с сервером. Попробуйте ещё раз.');
+        throw error;
+      } finally {
+        clearTimeout(timeout);
+      }
     }
     form.addEventListener('submit', async event => {
       event.preventDefault();
