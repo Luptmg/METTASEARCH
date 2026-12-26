@@ -210,10 +210,20 @@
     }
     async function search(phone, onStage) {
       const controller = new AbortController();
-      let stage = 'отправки запроса';
+      let stage = 'проверки соединения с прокси';
       const timeout = setTimeout(() => controller.abort(), 20000);
       try {
-        onStage('Отправляем запрос на сервер…');
+        onStage('Проверяем соединение с сервером…');
+        const ping = await fetch(API_URL + '?ping=' + Date.now(), {
+          method: 'GET',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        if (!ping.ok) throw new Error('Проверка прокси завершилась ошибкой (' + ping.status + ').');
+        await ping.text();
+
+        stage = 'отправки запроса к базе заказов';
+        onStage('Прокси доступен. Отправляем запрос к базе заказов…');
         const response = await fetch(API_URL, {
           method: 'POST',
           // text/plain avoids a CORS preflight request.
