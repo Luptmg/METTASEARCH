@@ -208,23 +208,45 @@
       const digits = value.replace(/\D/g, '');
       return digits.length >= 10 ? digits.slice(-10) : '';
     }
-    async function search(phone) {
+    async function search(phone, onStage) {
       const controller = new AbortController();
+      let stage = 'отправки запроса';
       const timeout = setTimeout(() => controller.abort(), 20000);
       try {
+        onStage('Отправляем запрос на сервер…');
         const response = await fetch(API_URL, {
           method: 'POST',
-          // text/plain is a CORS-safelisted content type: the browser skips OPTIONS.
-          // The Edge Function parses the JSON body regardless of this MIME label.
+          // text/plain avoids a CORS preflight request.
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
           body: JSON.stringify({ phone }),
-          signal: controller.signal
+          signal: controller.signal,
+          cache: 'no-store'
         });
-        if (!response.ok) throw new Error('Сервер ответил ошибкой (' + response.status + '). Попробуйте позже.');
-        return await response.json();
+
+        stage = 'получения тела ответа';
+        onStage('Сервер ответил. Получаем данные…');
+        const responseText = await response.text();
+
+        stage = 'разбора ответа';
+        onStage('Ответ получен. Обрабатываем данные…');
+        let data;
+        try {
+          data = JSON.parse(responseText);
+        } catch {
+          throw new Error('Сервер вернул ответ, который сайт не смог прочитать.');
+        }
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Ошибка сервера: ' + response.status);
+        }
+        return data;
       } catch (error) {
-        if (error.name === 'AbortError') throw new Error('Сервер не ответил за 20 секунд. Проверьте соединение и попробуйте ещё раз.');
-        if (error instanceof TypeError) throw new Error('Не удалось установить соединение с сервером. Попробуйте ещё раз.');
+        if (error.name === 'AbortError') {
+          throw new Error('Тайм-аут на этапе ' + stage + '. Сервер не завершил ответ за 20 секунд.');
+        }
+        if (error instanceof TypeError) {
+          throw new Error('Ошибка соединения на этапе ' + stage + '. ' + error.message);
+        }
         throw error;
       } finally {
         clearTimeout(timeout);
@@ -239,7 +261,8 @@
       if (API_URL.includes('PASTE_APPS_SCRIPT')) { showMessage('Сервер ещё подключается. Скоро поиск станет доступен.'); return; }
       button.disabled = true; button.textContent = 'Ищем заказ…';
       try {
-        const data = await search(phone);
+        const data = await search(phone, stageMessage => showMessage(stageMessage));
+        message.style.display = 'none';
         if (!data.ok) { showMessage(data.error || 'Не удалось выполнить поиск.'); }
         else if (!data.orders || !data.orders.length) { showMessage('Заказы с таким номером не найдены. Проверьте номер и попробуйте ещё раз.'); }
         else {
