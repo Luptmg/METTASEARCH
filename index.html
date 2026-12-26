@@ -79,9 +79,9 @@
     <div class="brand"><a class="brand-link" href="https://www.metta.ru/" target="_blank" rel="noopener noreferrer" aria-label="Перейти на официальный сайт МЕТТА"><img src="https://www.metta.ru/local/templates/v2/images/favicon/apple-touch-icon.png?2" alt="МЕТТА"></a></div>
     <section class="panel">
       <h1>Где мой заказ?</h1>
-      <form id="searchForm">
+      <form id="searchForm" method="post">
         <label for="phone">Телефон</label>
-        <input class="phone" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX-XX-XX" maxlength="24" required>
+        <input class="phone" id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX-XX-XX" maxlength="24" required>
         <div class="phone-hint">Введите номер, указанный при оформлении заказа.</div>
         <button id="submit" type="submit">Найти заказ</button>
       </form>
@@ -111,8 +111,7 @@
     </div>
   </main>
   <script>
-    // Supabase Edge Function — браузер больше не обращается напрямую к Google Apps Script.
-    const API_URL = 'https://mettasearch-proxy.magnumranger1.workers.dev/';
+    const API_URL = 'https://d5d2j8epm6mnq7n4pa8j.c9rejyzt.apigw.yandexcloud.net/order-search';
     const form = document.getElementById('searchForm');
     const phoneInput = document.getElementById('phone');
     const button = document.getElementById('submit');
@@ -158,17 +157,17 @@
     function getCustomerStatus(rawStatus) {
       const value = String(rawStatus || '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
       if (!value) return { title: 'Заказ принят', detail: '', mark: '✓', colorClass: 'status-accepted' };
-      if (value.includes('запущен') || value.includes('запущено')) return { title: 'Заказ запущен в производство', detail: 'г. Уфа', mark: '↗', colorClass: 'status-production' };
-      if (value.includes('готов')) return { title: 'Заказ на складе', detail: 'г. Екатеринбург', extraDetail: 'В ближайшее время с вами свяжутся для согласования доставки.', mark: '✓', colorClass: 'status-ready' };
-      if (value.includes('отгруж')) return { title: 'Заказ доставлен', detail: '', mark: '✓', colorClass: 'status-shipped' };
-      return { title: String(rawStatus).trim(), detail: '', mark: '•', colorClass: '' };
+      if (value === 'запущено') return { title: 'Заказ запущен в производство', detail: 'г. Уфа', mark: '↗', colorClass: 'status-production' };
+      if (value === 'готово') return { title: 'Заказ на складе', detail: 'г. Екатеринбург', extraDetail: 'В ближайшее время с вами свяжутся для согласования доставки.', mark: '✓', colorClass: 'status-ready' };
+      if (value === 'отгружено') return { title: 'Заказ доставлен', detail: '', mark: '✓', colorClass: 'status-shipped' };
+      return { title: 'Статус уточняется', detail: '', mark: '•', colorClass: '' };
     }
     function getProgressStep(rawStatus) {
       const value = String(rawStatus || '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
       if (!value) return 0;
-      if (value.includes('запущен') || value.includes('запущено')) return 1;
-      if (value.includes('готов')) return 2;
-      if (value.includes('отгруж')) return 3;
+      if (value === 'запущено') return 1;
+      if (value === 'готово') return 2;
+      if (value === 'отгружено') return 3;
       return -1;
     }
     function renderProgressTracker(currentStep) {
@@ -205,69 +204,71 @@
       return tracker;
     }
     function normalizePhone(value) {
-      const digits = value.replace(/\D/g, '');
-      return digits.length >= 10 ? digits.slice(-10) : '';
+      const raw = value.trim().replace(/[\s()–-]/g, '');
+      const match = /^(?:\+?7|8)?(9\d{9})$/.exec(raw);
+      return match ? match[1] : '';
     }
-    async function search(phone, onStage) {
-      const controller = new AbortController();
-      let stage = 'отправки запроса к базе заказов';
-      // One request and one independent timeout: do not spend the POST time budget on a separate ping.
-      const timeout = setTimeout(() => controller.abort(), 30000);
+    let pending = null;
+    let blockedUntil = 0;
+    function resetSearch() {
+      if (pending) pending.abort();
+      pending = null;
+      results.replaceChildren();
+      message.textContent = '';
+      message.style.display = 'none';
+      button.disabled = false;
+      button.textContent = 'Найти заказ';
+    }
+    phoneInput.addEventListener('input', resetSearch);
+    window.addEventListener('pageshow', event => { if (event.persisted) resetSearch(); });
+
+    async function search(phone, controller) {
+      const timeout = setTimeout(() => controller.abort(), 18000);
       try {
-        onStage('Отправляем запрос к базе заказов…');
         const response = await fetch(API_URL, {
           method: 'POST',
-          // text/plain avoids a CORS preflight request.
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
           body: JSON.stringify({ phone }),
           signal: controller.signal,
           cache: 'no-store',
           mode: 'cors',
-          credentials: 'omit'
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer'
         });
-
-        stage = 'получения тела ответа';
-        onStage('Сервер ответил. Получаем данные…');
-        const responseText = await response.text();
-
-        stage = 'разбора ответа';
-        onStage('Ответ получен. Обрабатываем данные…');
-        let data;
-        try {
-          data = JSON.parse(responseText);
-        } catch {
-          throw new Error('Сервер вернул ответ, который сайт не смог прочитать.');
+        const data = await response.json().catch(() => null);
+        if (response.status === 429) {
+          const seconds = Math.max(1, Math.min(3600, Number(data?.retryAfter) || 60));
+          blockedUntil = Date.now() + seconds * 1000;
+          return null;
         }
-
-        if (!response.ok) {
-          throw new Error(data.error || 'Ошибка сервера: ' + response.status);
+        if (!response.ok || data?.ok !== true || !Array.isArray(data.orders) ||
+            !data.orders.every(o => typeof o?.orderNumber === 'string' && o.orderNumber.trim() && typeof o.status === 'string')) {
+          throw new Error('lookup');
         }
         return data;
-      } catch (error) {
-        if (error.name === 'AbortError') {
-          throw new Error('Тайм-аут на этапе ' + stage + '. Запрос не завершился за 30 секунд.');
-        }
-        if (error instanceof TypeError) {
-          throw new Error('Ошибка соединения на этапе ' + stage + '. ' + error.message);
-        }
-        throw error;
-      } finally {
-        clearTimeout(timeout);
-      }
+      } finally { clearTimeout(timeout); }
+    }
+    function showLimit() {
+      const seconds = Math.max(1, Math.ceil((blockedUntil - Date.now()) / 1000));
+      showMessage('Слишком много запросов. Повторите поиск через ' + seconds + ' с.');
     }
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      if (pending) return;
       results.replaceChildren();
       message.style.display = 'none';
       const phone = normalizePhone(phoneInput.value);
-      if (!/^9\d{9}$/.test(phone)) { showMessage('Проверьте номер: введите 10 цифр, начиная с 9.'); return; }
-      if (API_URL.includes('PASTE_APPS_SCRIPT')) { showMessage('Сервер ещё подключается. Скоро поиск станет доступен.'); return; }
-      button.disabled = true; button.textContent = 'Ищем заказ…';
+      if (!phone) { showMessage('Проверьте номер. Введите 10 цифр, начиная с 9.'); return; }
+      if (Date.now() < blockedUntil) { showLimit(); return; }
+      const controller = new AbortController();
+      pending = controller;
+      button.disabled = true;
+      button.textContent = 'Ищем заказ…';
       try {
-        const data = await search(phone, stageMessage => showMessage(stageMessage));
-        message.style.display = 'none';
-        if (!data.ok) { showMessage(data.error || 'Не удалось выполнить поиск.'); }
-        else if (!data.orders || !data.orders.length) { showMessage('Заказы с таким номером не найдены. Проверьте номер и попробуйте ещё раз.'); }
+        const data = await search(phone, controller);
+        if (pending !== controller || normalizePhone(phoneInput.value) !== phone) return;
+        if (!data) { showLimit(); return; }
+        if (!data.orders.length) { showMessage('Заказы с таким номером не найдены. Проверьте номер и попробуйте ещё раз.'); }
         else {
           data.orders.forEach(order => {
             const customerStatus = getCustomerStatus(order.status);
@@ -285,8 +286,17 @@
             results.appendChild(card);
           });
         }
-      } catch (error) { showMessage(error.message); }
-      finally { button.disabled = false; button.textContent = 'Найти заказ'; }
+      } catch {
+        if (pending === controller) showMessage(controller.signal.aborted
+          ? 'Поиск занял слишком много времени. Повторите попытку или свяжитесь с нами.'
+          : 'Не удалось получить статус заказа. Попробуйте позже или свяжитесь с нами.');
+      } finally {
+        if (pending === controller) {
+          pending = null;
+          button.disabled = false;
+          button.textContent = 'Найти заказ';
+        }
+      }
     });
   </script>
 </body>
