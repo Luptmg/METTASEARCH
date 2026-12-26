@@ -210,27 +210,20 @@
     }
     async function search(phone, onStage) {
       const controller = new AbortController();
-      let stage = 'проверки соединения с прокси';
-      const timeout = setTimeout(() => controller.abort(), 20000);
+      let stage = 'отправки запроса к базе заказов';
+      // One request and one independent timeout: do not spend the POST time budget on a separate ping.
+      const timeout = setTimeout(() => controller.abort(), 30000);
       try {
-        onStage('Проверяем соединение с сервером…');
-        const ping = await fetch(API_URL + '?ping=' + Date.now(), {
-          method: 'GET',
-          cache: 'no-store',
-          signal: controller.signal
-        });
-        if (!ping.ok) throw new Error('Проверка прокси завершилась ошибкой (' + ping.status + ').');
-        await ping.text();
-
-        stage = 'отправки запроса к базе заказов';
-        onStage('Прокси доступен. Отправляем запрос к базе заказов…');
+        onStage('Отправляем запрос к базе заказов…');
         const response = await fetch(API_URL, {
           method: 'POST',
           // text/plain avoids a CORS preflight request.
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
           body: JSON.stringify({ phone }),
           signal: controller.signal,
-          cache: 'no-store'
+          cache: 'no-store',
+          mode: 'cors',
+          credentials: 'omit'
         });
 
         stage = 'получения тела ответа';
@@ -252,7 +245,7 @@
         return data;
       } catch (error) {
         if (error.name === 'AbortError') {
-          throw new Error('Тайм-аут на этапе ' + stage + '. Сервер не завершил ответ за 20 секунд.');
+          throw new Error('Тайм-аут на этапе ' + stage + '. Запрос не завершился за 30 секунд.');
         }
         if (error instanceof TypeError) {
           throw new Error('Ошибка соединения на этапе ' + stage + '. ' + error.message);
